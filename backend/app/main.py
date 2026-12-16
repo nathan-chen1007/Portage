@@ -36,7 +36,6 @@ from app.services import documents, group_quote, llm, voice  # noqa: E402
 log = logging.getLogger("portage")
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-LOOKUP_TIMEOUT = float(os.getenv("LOOKUP_TIMEOUT", "8"))  # seconds the any-product path waits for live sources
 catalog = load_catalog(DATA_DIR)  # validated once at startup: bad data stops the server immediately
 FORWARDERS = ForwarderList.model_validate_json((DATA_DIR / "forwarders.json").read_text(encoding="utf-8"))
 
@@ -52,6 +51,7 @@ app.add_middleware(
 from app.explore import router as explore_router  # noqa: E402
 from app.explore.lookup import service as lookup_service  # noqa: E402
 from app.explore.lookup.schemas import AnalyzeWithLookup  # noqa: E402
+from app.explore.lookup.sources import LOOKUP_TIMEOUT  # noqa: E402  # seconds the any-product path waits
 
 app.include_router(explore_router)
 from app.explore.more_markets import router as more_markets_router  # noqa: E402

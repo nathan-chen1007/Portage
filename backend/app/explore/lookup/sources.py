@@ -22,7 +22,8 @@ from typing import Callable, Literal
 log = logging.getLogger("portage.explore.lookup")
 
 CACHE_DIR = Path(__file__).resolve().parents[3] / "data" / "auto" / "cache"
-LOOKUP_TIMEOUT = float(os.getenv("LOOKUP_TIMEOUT", "8"))           # what a request waits, seconds
+# What a request waits, seconds. Vercel pauses background threads between requests, so wait longer there.
+LOOKUP_TIMEOUT = float(os.getenv("LOOKUP_TIMEOUT") or ("25" if os.getenv("VERCEL") else "8"))
 BACKGROUND_TIMEOUT = float(os.getenv("LOOKUP_BACKGROUND_TIMEOUT", "90"))  # what a background call may take
 CACHE_VERSION = 2  # bump when a fetcher's parsing changes: older records are ignored and refetched
 USER_AGENT = "Portage/0.1 (AF Hacks prototype; export market research)"
