@@ -49,6 +49,7 @@ def _submit(fn, *args) -> Future:
     threading.Thread(target=run, daemon=True, name="lookup-fetch").start()
     return fut
 _inflight: dict[str, Future] = {}
+_memory: dict[str, dict] = {}  # cache records that couldn't be written to disk
 _lock = threading.Lock()
 
 
@@ -68,7 +69,7 @@ def read_cache(key: str) -> dict | None:
     """The cache record {key, fetched_at, url, payload}, or None when absent/unreadable."""
     p = cache_path(key)
     if not p.exists():
-        return None
+        return _memory.get(str(p))
     try:
         rec = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -78,11 +79,14 @@ def read_cache(key: str) -> dict | None:
 
 
 def write_cache(key: str, payload, url: str = "") -> None:
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
     rec = {"v": CACHE_VERSION, "key": key, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "url": url, "payload": payload}
-    tmp = cache_path(key).with_suffix(".tmp")
-    tmp.write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, cache_path(key))
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = cache_path(key).with_suffix(".tmp")
+        tmp.write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, cache_path(key))
+    except OSError:  # read-only host (Vercel): keep it for as long as this process lives
+        _memory[str(cache_path(key))] = rec
 
 
 # UN Comtrade's public preview answers 429 when hit in parallel: one call at a time, spaced out.

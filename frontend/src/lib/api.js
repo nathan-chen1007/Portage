@@ -39,8 +39,15 @@ async function request(path, body) {
   return res.json();
 }
 
+// What this backend has keys for, learned from /health. Voice notes need an ElevenLabs key.
+export const features = { voice: true };
+
 export const api = {
-  health: () => request("/health"),
+  health: async () => {
+    const h = await request("/health");
+    features.voice = h.voice !== false;
+    return h;
+  },
   categories: () => request("/api/categories"),
   analyze: (description) => request("/api/analyze", { description }),
   // opts: { weights, sort_by: "overall" | "friction" | "opportunity", prize_weight: 0 (quick wins) .. 1 (biggest prize) }

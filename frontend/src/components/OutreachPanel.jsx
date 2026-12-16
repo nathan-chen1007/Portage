@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../lib/api.js";
+import { api, features } from "../lib/api.js";
 import { LANGUAGE_NAMES, hostname } from "../lib/format.js";
 import { Button, ErrorNote, ExternalLink, Spinner, useReveal } from "./ui.jsx";
 
@@ -129,15 +129,17 @@ export function OutreachPanel({ profile, market }) {
             <Button variant="outline" size="sm" onClick={() => navigator.clipboard?.writeText(`${subject}\n\n${body}`)}>
               Copy email
             </Button>
-            <Button size="sm" onClick={makeVoice} disabled={stage === "voicing" || body.trim().length === 0}>
-              {stage === "voicing" ? (
-                <>
-                  <Spinner /> Creating voice note
-                </>
-              ) : (
-                `Approve & create ${langName} voice note`
-              )}
-            </Button>
+            {features.voice && (
+              <Button size="sm" onClick={makeVoice} disabled={stage === "voicing" || body.trim().length === 0}>
+                {stage === "voicing" ? (
+                  <>
+                    <Spinner /> Creating voice note
+                  </>
+                ) : (
+                  `Approve & create ${langName} voice note`
+                )}
+              </Button>
+            )}
           </div>
         </div>
       )}
